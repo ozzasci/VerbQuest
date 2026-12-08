@@ -1669,10 +1669,21 @@
     }
 
     /* DUEL (FIREBASE + BOT) */
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB6cS4tVIewz4640ynE4MsfjwLnQJbACuM",
+      authDomain: "verbquest-25426.firebaseapp.com",
+      databaseURL: "https://verbquest-25426-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "verbquest-25426",
+      storageBucket: "verbquest-25426.firebasestorage.app",
+      messagingSenderId: "791399689388",
+      appId: "1:791399689388:web:acb04a8b8cf91e4b788309"
+    };
+
     function initFirebaseFromStorage() {
-      const url = localStorage.getItem("vq_firebase_url") || "";
+      const savedUrl = localStorage.getItem("vq_firebase_url");
+      const url = savedUrl || DEFAULT_FIREBASE_CONFIG.databaseURL;
       document.getElementById("fbUrlInput").value = url;
-      if (url) connectFirebase(url, true);
+      connectFirebase(url, true);
     }
     function saveFirebaseUrl() {
       const url = document.getElementById("fbUrlInput").value.trim().replace(/\/+$/, "");
@@ -1682,13 +1693,16 @@
     function connectFirebase(url, silent) {
       try {
         if (typeof firebase === "undefined") { if (!silent) showToast("❌ Firebase çevrimdışı."); return; }
-        if (firebase.apps.length) firebase.apps.forEach(a => a.delete().catch(() => {}));
-        fbDb = firebase.initializeApp({ databaseURL: url }).database();
+        const cfg = (url === DEFAULT_FIREBASE_CONFIG.databaseURL)
+          ? DEFAULT_FIREBASE_CONFIG
+          : { ...DEFAULT_FIREBASE_CONFIG, databaseURL: url };
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+        fbDb = app.database(url);
         fbConnected = true;
         document.getElementById("fbStatusPill").textContent = "🟢 Firebase Bağlı";
         document.getElementById("fbStatusPill").className = "pill success";
         if (!silent) showToast("✅ Firebase bağlandı!");
-      } catch (e) { fbConnected = false; if (!silent) showToast("❌ Bağlantı hatası."); }
+      } catch (e) { fbConnected = false; if (!silent) showToast("❌ Bağlantı hatası: " + e.message); }
     }
     function disconnectFirebase() {
       localStorage.removeItem("vq_firebase_url"); document.getElementById("fbUrlInput").value = "";
